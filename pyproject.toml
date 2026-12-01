@@ -1,0 +1,368 @@
+[project]
+name = "naughtynodes"
+version = "0.1.0"
+description = "General-purpose automata compiler infrastructure"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES"]
+authors = [
+    { name = "t3tra", email = "t3tra-dev@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = []
+keywords = ["automata", "compiler", "finite-state", "transducer"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Software Development :: Compilers",
+    "Typing :: Typed",
+]
+
+[project.scripts]
+naughtynodes = "naughtynodes.cli:main"
+
+[build-system]
+requires = ["scikit-build-core>=1.1", "nanobind>=3.1"]
+build-backend = "scikit_build_core.build"
+
+[dependency-groups]
+dev = [
+    "cmake>=3.26.1",
+    "import-linter>=2.3",
+    "nanobind>=3.1",
+    "ninja>=1.11.1",
+    "pyright>=1.1.414",
+    "pytest>=9.1.1",
+    "ruff>=0.17.1",
+    "scikit-build-core>=1.1",
+]
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+build-dir = "build/{state}/{wheel_tag}"
+wheel.packages = ["src/naughtynodes"]
+# Only public source inputs enter the sdist, even outside a Git checkout.
+sdist.inclusion-mode = "explicit"
+sdist.include = [
+    "/pyproject.toml", "/CMakeLists.txt", "/LICENSE", "/THIRD_PARTY_NOTICES",
+    "/README.md", "/RELEASING.md", "/note.md", "/_note_spec.md", "/uv.lock",
+    "/src/**", "/tests/**", "/examples/**", "/benchmarks/**", "/scripts/**",
+]
+sdist.exclude = [
+    "**/__pycache__/**", "**/*.py[cod]", "**/.*", "**/.*/**", "**/build/**", "**/dist/**",
+    "**/*.so", "**/*.dylib", "**/*.pyd", "**/*.dll", "**/*.a", "**/*.lib",
+    "**/*.egg-info/**",
+]
+
+[[tool.scikit-build.overrides]]
+if.state = "^(editable|metadata_editable)$"
+# Keep the paths consumed by clangd and Pyright stable in the development venv.
+build-dir = "build/editable"
+
+[[tool.scikit-build.overrides]]
+if.platform-system = "^darwin$"
+cmake.define.CMAKE_OSX_DEPLOYMENT_TARGET = {env = "MACOSX_DEPLOYMENT_TARGET", default = "11.0"}
+
+[tool.cibuildwheel]
+build = ["cp312-*", "cp313-*", "cp314-*", "cp315-*"]
+build-frontend = "build"
+test-requires = ["pytest>=9.1.1"]
+before-test = 'python -m pip install --no-deps "{project}/examples/native_extension"'
+test-command = [
+    'python "{project}/scripts/smoke_test.py"',
+    'cd "{project}" && python -m pytest tests examples/native_extension/tests',
+]
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+musllinux-x86_64-image = "musllinux_1_2"
+musllinux-aarch64-image = "musllinux_1_2"
+
+[tool.cibuildwheel.macos]
+environment = { MACOSX_DEPLOYMENT_TARGET = "11.0" }
+
+[tool.pyright]
+include = ["src/naughtynodes", "tests", "examples/*.py", "examples/extension/src", "examples/reir_extension/src", "examples/native_extension/src", "examples/native_extension/tests", "benchmarks", "scripts"]
+extraPaths = ["examples/native_extension/build/editable/stubs", "examples/extension/src", "examples/reir_extension/src", "examples/native_extension/src"]
+exclude = [".venv", "build", "dist"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+reportUnnecessaryCast = true
+# Editable native modules have generated stubs but no Python implementation source.
+# Missing imports, missing stubs, and all strict type diagnostics remain enabled.
+reportMissingModuleSource = false
+venvPath = "."
+venv = ".venv"
+stubPath = "build/editable/stubs"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+src = ["src"]
+include = ["*.py", "*.pyi", "**/pyproject.toml"]
+extend-exclude = ["build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["naughtynodes"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["examples/extension/src", "examples/reir_extension/src"]
+addopts = ["--import-mode=importlib", "--strict-config", "--strict-markers"]
+
+[tool.importlinter]
+root_package = "naughtynodes"
+
+[[tool.importlinter.contracts]]
+name = "Foundation is independent of automata semantics and compiler stages"
+type = "forbidden"
+source_modules = ["naughtynodes.foundation"]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical",
+    "naughtynodes.ranked",
+    "naughtynodes.algebra",
+    "naughtynodes.transition",
+    "naughtynodes.semantics",
+    "naughtynodes.standard",
+    "naughtynodes.models",
+    "naughtynodes.properties",
+    "naughtynodes.algebraic",
+    "naughtynodes.machine",
+    "naughtynodes.encoded",
+    "naughtynodes.target_contracts",
+    "naughtynodes.targets",
+    "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "Transition semantics do not depend on property checkers"
+type = "forbidden"
+source_modules = ["naughtynodes.transition", "naughtynodes.semantics"]
+forbidden_modules = ["naughtynodes.properties"]
+
+[[tool.importlinter.contracts]]
+name = "Transition semantics are independent of concrete IR stages"
+type = "forbidden"
+source_modules = ["naughtynodes.transition", "naughtynodes.semantics", "naughtynodes.algebra"]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical",
+    "naughtynodes.ranked",
+    "naughtynodes.algebraic",
+    "naughtynodes.machine",
+    "naughtynodes.encoded",
+    "naughtynodes.target_contracts",
+    "naughtynodes.targets",
+    "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "Target contracts do not depend on concrete source stages or backend implementations"
+type = "forbidden"
+source_modules = ["naughtynodes.target_contracts"]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical",
+    "naughtynodes.ranked",
+    "naughtynodes.algebraic",
+    "naughtynodes.machine",
+    "naughtynodes.encoded",
+    "naughtynodes.targets",
+    "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "AlgebraicIR does not depend on downstream stages"
+type = "forbidden"
+source_modules = ["naughtynodes.algebraic"]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical",
+    "naughtynodes.ranked",
+    "naughtynodes.machine",
+    "naughtynodes.encoded",
+    "naughtynodes.target_contracts",
+    "naughtynodes.targets",
+    "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "MachineIR accesses other IR stages only through lowering adapters"
+type = "forbidden"
+source_modules = [
+    "naughtynodes.machine.repr",
+    "naughtynodes.machine.builders",
+    "naughtynodes.machine.analysis",
+    "naughtynodes.machine.preparation",
+    "naughtynodes.machine.opt",
+    "naughtynodes.machine.minimization",
+    "naughtynodes.machine.operations",
+    "naughtynodes.machine.config",
+    "naughtynodes.machine.configuration",
+    "naughtynodes.machine.config_opt",
+    "naughtynodes.machine.registers",
+    "naughtynodes.machine.register_output",
+    "naughtynodes.machine.config_analysis",
+    "naughtynodes.machine.config_labels",
+    "naughtynodes.machine.unfold",
+    "naughtynodes.machine.labels",
+    "naughtynodes.machine.predicate_product",
+    "naughtynodes.machine.reindex",
+    "naughtynodes.machine.weighted_output",
+    "naughtynodes.machine.paths",
+    "naughtynodes.machine.stack",
+    "naughtynodes.machine.alternating",
+    "naughtynodes.machine.buchi",
+    "naughtynodes.machine.rational",
+    "naughtynodes.machine.output_analysis",
+    "naughtynodes.machine.words",
+    "naughtynodes.machine.rewriting",
+    "naughtynodes.machine.quotient",
+    "naughtynodes.machine.elimination",
+]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical",
+    "naughtynodes.ranked",
+    "naughtynodes.algebraic",
+    "naughtynodes.encoded",
+    "naughtynodes.target_contracts",
+    "naughtynodes.targets",
+    "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "EncodedIR accesses other IR stages only through lowering adapters"
+type = "forbidden"
+source_modules = [
+    "naughtynodes.encoded.repr",
+    "naughtynodes.encoded.captures",
+    "naughtynodes.encoded.acceptor",
+    "naughtynodes.encoded.transducer",
+    "naughtynodes.encoded.operations",
+    "naughtynodes.encoded.registers",
+    "naughtynodes.encoded.value_output",
+    "naughtynodes.encoded.word_pipeline",
+    "naughtynodes.encoded.word_artifacts",
+    "naughtynodes.encoded.scalar",
+    "naughtynodes.encoded.analysis",
+    "naughtynodes.encoded.serialization",
+    "naughtynodes.encoded.weighted",
+    "naughtynodes.encoded.lexer",
+    "naughtynodes.encoded.ranked",
+    "naughtynodes.encoded.weighted_output",
+]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical",
+    "naughtynodes.ranked",
+    "naughtynodes.algebraic",
+    "naughtynodes.machine",
+    "naughtynodes.target_contracts",
+    "naughtynodes.targets",
+    "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "RegExp target representation and operations do not import source stages"
+type = "forbidden"
+source_modules = ["naughtynodes.targets.regexp.repr", "naughtynodes.targets.regexp.operations"]
+forbidden_modules = ["naughtynodes.capture", "naughtynodes.lexical", "naughtynodes.ranked", "naughtynodes.algebraic", "naughtynodes.machine", "naughtynodes.encoded", "naughtynodes.compiler"]
+
+[[tool.importlinter.contracts]]
+name = "Compiler orchestration is not imported by lower layers"
+type = "forbidden"
+source_modules = [
+    "naughtynodes.algebra",
+    "naughtynodes.transition",
+    "naughtynodes.models",
+    "naughtynodes.properties",
+    "naughtynodes.machine",
+    "naughtynodes.encoded",
+    "naughtynodes.target_contracts",
+    "naughtynodes.targets",
+]
+forbidden_modules = ["naughtynodes.compiler"]
+
+[[tool.importlinter.contracts]]
+name = "Planning, queries, algorithms and evidence are independent of concrete IRs"
+type = "forbidden"
+source_modules = ["naughtynodes.planning", "naughtynodes.pipeline", "naughtynodes.extensions", "naughtynodes.composition", "naughtynodes.execution", "naughtynodes.algorithms", "naughtynodes.properties", "naughtynodes.validation", "naughtynodes.graph_analysis", "naughtynodes.word_analysis", "naughtynodes.word_execution"]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical",
+    "naughtynodes.ranked",
+    "naughtynodes.algebraic", "naughtynodes.machine", "naughtynodes.encoded",
+    "naughtynodes.models", "naughtynodes.targets", "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "Lexical programs do not depend on other IRs or execution layouts"
+type = "forbidden"
+source_modules = ["naughtynodes.lexical"]
+forbidden_modules = [
+    "naughtynodes.ranked",
+    "naughtynodes.algebraic", "naughtynodes.machine", "naughtynodes.encoded",
+    "naughtynodes.models", "naughtynodes.target_contracts", "naughtynodes.targets", "naughtynodes.compiler",
+]
+
+
+[[tool.importlinter.contracts]]
+name = "Ranked rewrite programs preserve their independent application semantics"
+type = "forbidden"
+source_modules = ["naughtynodes.ranked"]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical", "naughtynodes.algebraic", "naughtynodes.machine", "naughtynodes.encoded",
+    "naughtynodes.models", "naughtynodes.target_contracts", "naughtynodes.targets", "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "Configuration atoms do not depend on observation-specific relations"
+type = "forbidden"
+source_modules = ["naughtynodes.machine.config", "naughtynodes.machine.configuration", "naughtynodes.semantics.config"]
+forbidden_modules = ["naughtynodes.machine.registers", "naughtynodes.machine.register_output"]
+
+[[tool.importlinter.contracts]]
+name = "Standard host installation is independent of public facades and compiler orchestration"
+type = "forbidden"
+source_modules = ["naughtynodes.standard"]
+forbidden_modules = ["naughtynodes.models", "naughtynodes.compiler"]
+
+[[tool.importlinter.contracts]]
+name = "Core definitions do not install the standard host"
+type = "forbidden"
+source_modules = [
+    "naughtynodes.foundation", "naughtynodes.algebra", "naughtynodes.transition", "naughtynodes.semantics",
+    "naughtynodes.algorithms", "naughtynodes.planning", "naughtynodes.execution", "naughtynodes.properties",
+    "naughtynodes.algebraic", "naughtynodes.capture", "naughtynodes.lexical", "naughtynodes.ranked", "naughtynodes.machine",
+    "naughtynodes.encoded", "naughtynodes.targets",
+]
+forbidden_modules = ["naughtynodes.standard"]
+
+[[tool.importlinter.contracts]]
+name = "Capture programs preserve their independent matching semantics"
+type = "forbidden"
+source_modules = ["naughtynodes.capture"]
+forbidden_modules = [
+    "naughtynodes.lexical", "naughtynodes.ranked", "naughtynodes.algebraic",
+    "naughtynodes.machine", "naughtynodes.encoded", "naughtynodes.models",
+    "naughtynodes.target_contracts", "naughtynodes.targets", "naughtynodes.compiler",
+]
+
+[[tool.importlinter.contracts]]
+name = "Capture observation adapters are independent of IR stages"
+type = "forbidden"
+source_modules = ["naughtynodes.capture_trace"]
+forbidden_modules = [
+    "naughtynodes.capture", "naughtynodes.lexical", "naughtynodes.ranked", "naughtynodes.algebraic",
+    "naughtynodes.machine", "naughtynodes.encoded", "naughtynodes.models", "naughtynodes.standard",
+    "naughtynodes.target_contracts", "naughtynodes.targets", "naughtynodes.compiler",
+]

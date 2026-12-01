@@ -1,0 +1,28 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Native build artifacts and local CMake settings
+*.so
+*.dylib
+*.pyd
+*.dll
+*.a
+*.lib
+compile_commands.json
+CMakeUserPresets.json
+
+# Development tool caches
+.pytest_cache/
+.ruff_cache/
+.import_linter_cache/
+
+# Misc
+.discuss/

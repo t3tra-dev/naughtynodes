@@ -1,0 +1,53 @@
+name: Checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        python: ["3.12", "3.13", "3.14", "3.15"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          version: "0.13.7"
+          enable-cache: true
+      - name: Install Python
+        run: uv python install "${{ matrix.python }}"
+      - name: Install development and build dependencies
+        run: uv sync --locked --no-install-project
+      - name: Build native extension and generate stubs
+        run: uv sync --locked --no-build-isolation-package naughtynodes
+      - name: Build independent native example and its stubs
+        run: uv pip install --no-deps --no-build-isolation -e examples/native_extension
+      - name: Lint
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        run: uv run --no-sync ruff check .
+      - name: Check formatting
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        run: uv run --no-sync ruff format --check .
+      - name: Check types
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        run: uv run --no-sync pyright
+      - name: Check architecture
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.12'
+        run: uv run --no-sync lint-imports
+      - name: Test
+        run: uv run --no-sync pytest tests examples/native_extension/tests
+      - name: Test release validation
+        run: uv run --no-sync python -m unittest discover -s scripts -p "test_*.py"
