@@ -1,6 +1,6 @@
 [project]
 name = "naughtynodes"
-version = "0.1.0"
+version = "0.1.1"
 description = "General-purpose automata compiler infrastructure"
 readme = "README.md"
 license = "MIT"
@@ -77,10 +77,11 @@ cmake.define.CMAKE_OSX_DEPLOYMENT_TARGET = {env = "MACOSX_DEPLOYMENT_TARGET", de
 build = ["cp312-*", "cp313-*", "cp314-*", "cp315-*"]
 build-frontend = "build"
 test-requires = ["pytest>=9.1.1"]
-before-test = 'python -m pip install --no-deps "{project}/examples/native_extension"'
+# The package can be an extracted sdist below the invocation's working directory.
+before-test = 'python -m pip install --no-deps "{package}/examples/native_extension"'
 test-command = [
-    'python "{project}/scripts/smoke_test.py"',
-    'cd "{project}" && python -m pytest tests examples/native_extension/tests',
+    'python "{package}/scripts/smoke_test.py"',
+    'python "{package}/scripts/wheel_tests.py"',
 ]
 
 [tool.cibuildwheel.linux]

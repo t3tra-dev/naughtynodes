@@ -112,6 +112,7 @@ def check_sdist(path: Path) -> None:
             "examples/native_extension/pyproject.toml",
             "examples/reir_extension/pyproject.toml",
             "scripts/smoke_test.py",
+            "scripts/wheel_tests.py",
         }
         require(required <= names, f"Missing source inputs: {sorted(required - names)}")
         metadata = archive.extractfile(f"{prefix}/PKG-INFO")

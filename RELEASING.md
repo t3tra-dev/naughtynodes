@@ -61,8 +61,8 @@ pending publisher は初回の正常な publish でプロジェクトを作成�
 変更をコミットしてから、対応する `v` 付きタグを push します。初回の例は次のとおりです。
 
 ```sh
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.1.1
+git push origin v0.1.1
 ```
 
 ワークフローは次の順序で処理します。
@@ -70,6 +70,8 @@ git push origin v0.1.0
 1. 3 OS × 4 Python の開発環境テストと、lint・型・モジュール境界の検査を実行します。
 2. タグと `project.version` の一致を検査し、sdist を一度だけ作成します。
 3. その sdist を各 runner で展開し、cibuildwheel で全 wheel を作成・修復します。
+   テスト用ファイルは作業ディレクトリではなく `{package}` から参照します。
+   `scripts/wheel_tests.py` がテストの作業ディレクトリを設定し、Windows のドライブの違いも扱います。
    wheel の通常インストールを確認し、native 拡張サンプルもビルドして、テスト一式を実行します。
    POSIX 専用テストは Windows で、Node.js がない環境では ECMAScript 実行比較がスキップされます。
 4. 全成果物を集め、28 組み合わせの欠落・重複、版、native 拡張、型情報、ライセンス、
@@ -94,7 +96,7 @@ uv build --no-sources --out-dir dist/check --clear
 uv run --no-project python scripts/release.py check dist/check
 uvx --from twine==6.2.0 twine check --strict dist/check/*
 uv publish --dry-run --trusted-publishing never dist/check/*
-uv run --isolated --no-project --with ./dist/check/naughtynodes-0.1.0.tar.gz python scripts/smoke_test.py
+uv run --isolated --no-project --with ./dist/check/naughtynodes-0.1.1.tar.gz python scripts/smoke_test.py
 ```
 
 最後のコマンドは sdist から隔離環境へビルド・インストールします。
@@ -109,7 +111,7 @@ PyPI への公開成功後、bpe2regex 側で次を実行します。
 
 ```sh
 cd ~/Desktop/dev/bpe2regex
-uv add "naughtynodes==0.1.0"
+uv add "naughtynodes==0.1.1"
 ```
 
 これで bpe2regex の `pyproject.toml` と `uv.lock` に PyPI 依存が追加されます。
